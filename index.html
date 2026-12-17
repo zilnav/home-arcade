@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Home arcade</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#1c0d2c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Arcade">
+<meta name="claude:search" content="An ad-free arcade of four simple phone games on one page: Pineapple catch (catch falling fruit), Quilt squares (block placement puzzle), Paint train (conveyor color-matching puzzle) and Gem mosaic (color sort: every gem starts scrambled; pick up a patch of touching same-color gems, then tap an empty area of that color or park it in a 5 by 12 bank; twenty themed pictures up to 32 by 32, or a puzzle made from your own photo). Each game opens full screen with a button back to the shelf, best scores show on the cards, and a game left in the middle is saved on the device and comes back when reopened.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--plum:#2a1440;--deep:#1c0d2c;--ink:#fff6e6;--sun:#ffb627}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--plum);color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip}
+main{max-width:900px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 28px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 32px) max(16px,env(safe-area-inset-left,0px))}
+h1{font:400 clamp(40px,11vw,56px)/1.05 "Lilita One",system-ui,sans-serif;color:var(--sun);margin:0}
+.lede{margin:6px 0 22px;font-weight:600;opacity:.85}
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));gap:14px}
+@media(min-width:620px){.games{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}}
+.g{display:flex;flex-direction:column;border-radius:20px;overflow:hidden;text-decoration:none;color:inherit;background:var(--bg);box-shadow:0 6px 0 rgba(0,0,0,.3);transition:transform .12s}
+.g:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.g:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.g svg{display:block;width:100%;height:auto;aspect-ratio:4/3}
+.g div{padding:10px 14px 14px}
+.g h2{font:400 clamp(20px,5.4vw,26px)/1.05 "Lilita One",system-ui,sans-serif;margin:0 0 4px;color:var(--hd)}
+.g p{margin:0;font-size:14px;font-weight:600;opacity:.88;line-height:1.35}
+.g .best{display:inline-block;margin-top:8px;font-size:13px;font-weight:800;background:rgba(255,255,255,.14);border-radius:999px;padding:2px 10px}
+.g .best:empty{display:none}
+.note{margin:24px 0 0;font-size:14px;opacity:.7}
+#play{position:fixed;inset:0;display:flex;flex-direction:column;background:#000;z-index:5}
+#play[hidden]{display:none}
+.top{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 4px) max(10px,env(safe-area-inset-right,0px)) 4px max(10px,env(safe-area-inset-left,0px));background:var(--deep)}
+.back{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px 0 8px;border:0;border-radius:999px;background:rgba(255,246,230,.12);color:var(--ink);font:800 15px Nunito,system-ui,sans-serif;cursor:pointer}
+.back svg{width:20px;height:20px}
+.back:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+#gname{font:400 20px/1 "Lilita One",system-ui,sans-serif;color:var(--sun)}
+iframe{flex:1;width:100%;border:0;display:block;background:#000}
+</style></head>
+<body>
+<main>
+ <h1>Home arcade</h1>
+ <p class="lede">Four games. No ads, no tracking, no accounts.</p>
+ <nav class="games" id="games"></nav>
+ <p class="note">Scores and progress are saved on this device only.</p>
+</main>
+<div id="play" hidden>
+ <div class="top">
+  <button class="back" id="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>All games</button>
+  <span id="gname"></span>
+ </div>
+ <iframe id="fr" title="Game" allow="autoplay"></iframe>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const read=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')}catch(e){return{}}};
+const pine=`<defs><linearGradient id="ps" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b1d5e"/><stop offset=".6" stop-color="#e0566b"/><stop offset="1" stop-color="#ffb36b"/></linearGradient><clipPath id="pc"><ellipse rx="11" ry="15"/></clipPath></defs>
+<rect width="160" height="120" fill="url(#ps)"/><circle cx="118" cy="74" r="24" fill="#ffd36b"/>
+<path d="M0 70 Q30 52 52 56 Q70 60 90 70 V120 H0Z" fill="#a2507f"/>
+<path d="M0 84 Q40 72 80 82 T160 78 V120 H0Z" fill="#2f5d3a"/>
+${[20,48,76,104,132].map(x=>`<path d="M${x} 92 l-6 -9 m6 9 l0 -11 m0 11 l6 -9" stroke="#1f4a2a" stroke-width="3" stroke-linecap="round"/>`).join('')}
+<rect y="104" width="160" height="16" fill="#7a4a2e"/>
+<g transform="translate(70 42) rotate(-14)"><path d="M-3 -13 Q-14 -28 -16 -25 Q-9 -20 -4 -12Z M3 -13 Q14 -28 16 -25 Q9 -20 4 -12Z M-3 -13 Q0 -34 3 -13Z" fill="#45a356"/>
+<ellipse rx="11" ry="15" fill="#f0952a"/><g clip-path="url(#pc)" stroke="#a8531b" stroke-width="1.6" opacity=".55">${[-16,-8,0,8,16].map(o=>`<path d="M-12 ${-12+o} L12 ${12+o} M-12 ${12+o} L12 ${-12+o}"/>`).join('')}</g>
+<path d="M-7 -9 Q-9 -2 -7 4" stroke="#fff" stroke-width="2" fill="none" opacity=".5" stroke-linecap="round"/></g>
+<g transform="translate(26 22) rotate(10) scale(.75)"><ellipse rx="10" ry="7" fill="#ffc21f"/><rect x="-5" y="-7" width="3" height="14" fill="#2b1a10"/><rect x="1" y="-7" width="3" height="14" fill="#2b1a10"/><circle cx="9" cy="0" r="5" fill="#2b1a10"/><ellipse cx="-1" cy="-9" rx="4" ry="6" fill="#e1f0ff" opacity=".85"/></g>
+<path d="M56 92 H104 L97 112 H63Z" fill="#b8743c"/><path d="M80 92 H104 L97 112 H80Z" fill="#7d4a26" opacity=".45"/>
+<path d="M58 99 H102 M61 106 H99" stroke="#5a2f14" stroke-width="1.5" opacity=".5"/><rect x="53" y="88" width="54" height="6" rx="3" fill="#f2c088"/>`;
+const QC=['#c8423b','#e8a72a','#3f7cc0','#2a9d8f','#8e4a8c','#ef7a5a'];
+const qmap=[[0,0,-1,2,2],[1,0,-1,-1,2],[1,3,3,4,-1],[-1,-1,3,4,5]];
+const quilt=`<rect width="160" height="120" fill="#1d3a5c"/><rect x="18" y="10" width="124" height="100" rx="10" fill="#12283f"/>
+<rect x="24" y="16" width="112" height="88" rx="6" fill="#efe3cb"/>
+${qmap.map((row,r)=>row.map((v,c)=>{const x=26+c*22,y=18+r*21.5;return v<0?`<rect x="${x+2}" y="${y+2}" width="18" height="17.5" rx="3" fill="none" stroke="#a08060" stroke-dasharray="3 2" opacity=".5"/>`:
+`<rect x="${x}" y="${y}" width="21" height="20.5" rx="4" fill="${QC[v]}"/><rect x="${x+4}" y="${y+4}" width="13" height="12.5" rx="2" fill="none" stroke="#fff8e6" stroke-dasharray="2.5 2" stroke-width="1.2"/>`}).join('')).join('')}
+<g transform="translate(96 60) rotate(-8)"><rect x="0" y="0" width="21" height="20.5" rx="4" fill="${QC[1]}" opacity=".95"/><rect x="21" y="0" width="21" height="20.5" rx="4" fill="${QC[1]}"/><rect x="21" y="20.5" width="21" height="20.5" rx="4" fill="${QC[1]}"/></g>`;
+const heart=['.RR.RR.','RKRRRRR','RRRRRRR','.RRRRR.','..RRR..','...R...'];
+const TC={R:'#e2483d',K:'#f27aa9'};
+const train=`<rect width="160" height="120" fill="#b9773f"/>${[0,30,60,90].map(y=>`<rect y="${y}" width="160" height="1.5" fill="#6b3d1f" opacity=".4"/>`).join('')}
+<rect x="22" y="12" width="116" height="92" fill="none" stroke="#d9dde3" stroke-width="2"/><rect x="28" y="18" width="104" height="80" fill="none" stroke="#d9dde3" stroke-width="2"/>
+<rect x="38" y="26" width="84" height="64" rx="6" fill="#2b2d42"/>
+${heart.map((row,r)=>[...row].map((v,c)=>v==='.'?'':`<rect x="${52+c*8}" y="${32+r*8}" width="7" height="7" rx="1.5" fill="${TC[v]}"/>`).join('')).join('')}
+<circle cx="82" cy="70" r="3" fill="#e2483d" stroke="#fff"/>
+<g transform="translate(82 101)"><circle cx="-6" cy="9" r="3" fill="#2b2d42"/><circle cx="6" cy="9" r="3" fill="#2b2d42"/><rect x="-11" y="-11" width="22" height="22" rx="7" fill="#e2483d"/>
+<circle cx="-4" cy="-5" r="2.8" fill="#fff"/><circle cx="4" cy="-5" r="2.8" fill="#fff"/><circle cx="-4" cy="-6" r="1.5" fill="#1d1e2c"/><circle cx="4" cy="-6" r="1.5" fill="#1d1e2c"/>
+<text y="8" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="10" fill="#fff">12</text></g>
+<g transform="translate(130 60)"><rect x="-10" y="-10" width="20" height="20" rx="6" fill="#f27aa9"/><circle cx="-3.5" cy="-4" r="2.5" fill="#fff"/><circle cx="3.5" cy="-4" r="2.5" fill="#fff"/><circle cx="-4.5" cy="-4" r="1.3" fill="#1d1e2c"/><circle cx="2.5" cy="-4" r="1.3" fill="#1d1e2c"/><text y="7" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="9" fill="#2b2d42">3</text></g>`;
+const GC=['#ff5d8f','#ffd23f','#3fa34d','#2f7fd8','#8a4fc0','#f28c28'];
+const gmap=[[3,3,0,3,3],[3,0,1,0,3],[3,3,0,3,3],[2,3,2,3,2]],glow=[[1,1,0,1,0],[1,1,1,0,1],[0,1,1,1,1],[1,0,1,1,0]],swapc=[[2,0],[1,3]];
+const gemSvg=(x,y,s,c,lit)=>{const b=s*0.22,l=(a)=>lit?a:a*0.55;return`<g opacity="${lit?1:.62}"><rect x="${x}" y="${y}" width="${s}" height="${s}" rx="3" fill="${c}"/><path d="M${x} ${y}h${s}l-${b} ${b}h-${s-2*b}z" fill="#fff" opacity="${l(.45)}"/><path d="M${x} ${y}l${b} ${b}v${s-2*b}l-${b} ${b}z" fill="#fff" opacity="${l(.2)}"/><path d="M${x+s} ${y}v${s}l-${b} -${b}v-${s-2*b}z" fill="#000" opacity=".22"/><path d="M${x} ${y+s}l${b} -${b}h${s-2*b}l${b} ${b}z" fill="#000" opacity=".35"/></g>`};
+const gems=`<rect width="160" height="120" fill="#17122e"/><rect x="21" y="10" width="118" height="96" rx="8" fill="#0b0818"/>
+${gmap.map((row,r)=>row.map((v,c)=>{const sw=(r===0&&c===2)?4:(r===1&&c===3)?0:v,lit=glow[r][c];return(lit?`<rect x="${24+c*22.4-2}" y="${13+r*22.4-2}" width="24" height="24" rx="6" fill="${GC[sw]}" opacity=".25"/>`:'')+gemSvg(24+c*22.4,13+r*22.4,20.4,GC[sw],lit)}).join('')).join('')}
+<rect x="${24+2*22.4-1}" y="12" width="22.4" height="22.4" rx="5" fill="none" stroke="#fff" stroke-width="2.2"/>
+<path d="M128 22 q0 6 6 6 q-6 0 -6 6 q0 -6 -6 -6 q6 0 6 -6z" fill="#fff"/>`;
+const G=[
+ {id:'pineapple',name:'Pineapple catch',line:'Slide the basket, catch the fruit, dodge the bees.',bg:'#3b1d5e',hd:'#ffb627',svg:pine,best:()=>{const b=read('pineapple-catch').best;return b?'Best '+b:''}},
+ {id:'quilt',name:'Quilt squares',line:'Fit patches on the quilt and clear full rows.',bg:'#1d3a5c',hd:'#f2b632',svg:quilt,best:()=>{const b=read('quilt-squares').best;return b?'Best '+b:''}},
+ {id:'train',name:'Paint train',line:'Send paint cars round the track to pop the picture.',bg:'#7a4a24',hd:'#ffcc33',svg:train,best:()=>{const t=read('paint-train').top;return t?t+' of 8 cleared':''}},
+ {id:'gems',name:'Gem mosaic',line:'Pick up a patch of gems, then tap where it goes. 20 pictures, or use your own photo.',bg:'#251c4a',hd:'#ffd23f',svg:gems,best:()=>{const t=read('gem-mosaic').top;return t?t+' of 20 solved':''}}
+];
+function shelf(){
+  $('games').innerHTML=G.map(g=>`<a class="g" href="#${g.id}" style="--bg:${g.bg};--hd:${g.hd}"><svg viewBox="0 0 160 120" aria-hidden="true">${g.svg}</svg><div><h2>${g.name}</h2><p>${g.line}</p><span class="best" data-b="${g.id}"></span></div></a>`).join('');
+  scores();
+}
+function scores(){for(const g of G){const el=document.querySelector(`[data-b="${g.id}"]`);if(el)el.textContent=g.best()}}
+let cur='';
+function route(){
+  const id=location.hash.slice(1),g=G.find(x=>x.id===id);
+  if(g){
+    if(cur!==id){cur=id;$('fr').src='games/'+id+'.html';$('fr').title=g.name;$('gname').textContent=g.name}
+    $('play').hidden=false;document.body.style.overflow='hidden';
+    setTimeout(()=>{try{$('fr').focus()}catch(e){}},300);
+  }else{
+    if(cur){cur='';$('fr').src='about:blank'}
+    $('play').hidden=true;document.body.style.overflow='';scores();
+  }
+}
+$('back').addEventListener('click',()=>{location.hash='';route()});
+addEventListener('hashchange',route);
+shelf();route();
+}
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body></html>
