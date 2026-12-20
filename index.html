@@ -42,6 +42,7 @@ h1{font:400 clamp(40px,11vw,56px)/1.05 "Lilita One",system-ui,sans-serif;color:v
 .back svg{width:20px;height:20px}
 .back:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 #gname{font:400 20px/1 "Lilita One",system-ui,sans-serif;color:var(--sun)}
+#tip{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 60px);transform:translateX(-50%);z-index:6;background:rgba(28,13,44,.92);color:var(--ink);border:2px solid var(--sun);border-radius:999px;padding:8px 16px;font:800 15px Nunito,system-ui,sans-serif;pointer-events:none;white-space:nowrap}#tip[hidden]{display:none}
 iframe{flex:1;width:100%;border:0;display:block;background:#000}
 </style></head>
 <body>
@@ -56,6 +57,7 @@ iframe{flex:1;width:100%;border:0;display:block;background:#000}
   <button class="back" id="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>All games</button>
   <span id="gname"></span>
  </div>
+ <div id="tip" hidden>Tap “All games” to leave</div>
  <iframe id="fr" title="Game" allow="autoplay"></iframe>
 </div>
 <script>
@@ -111,25 +113,37 @@ function shelf(){
 }
 function scores(){for(const g of G){const el=document.querySelector(`[data-b="${g.id}"]`);if(el)el.textContent=g.best()}}
 let cur='';
-function route(){
+const base=()=>location.pathname+location.search;
+/* swap in a fresh frame instead of changing its address, so the game never adds
+   its own entry to the back history (that entry was what left a blank white screen) */
+function frame(src,title){const o=$('fr'),n=o.cloneNode(false);n.removeAttribute('src');if(src)n.src=src;if(title)n.title=title;o.replaceWith(n)}
+/* While a game is open, history looks like [shelf, #game, guard]. A back swipe only
+   steps off the guard, so we put it straight back: the game stays put. "All games" leaves. */
+function guard(){if(!(history.state&&history.state.guard))history.pushState({guard:1},'',base()+'#'+cur)}
+let tipT=0;function tip(){const t=$('tip');t.hidden=false;clearTimeout(tipT);tipT=setTimeout(()=>t.hidden=true,1800)}
+function route(first){
   const id=location.hash.slice(1),g=G.find(x=>x.id===id);
   if(g){
-    if(cur!==id){cur=id;$('fr').src='games/'+id+'.html';$('fr').title=g.name;$('gname').textContent=g.name}
+    if(first){history.replaceState(null,'',base());history.pushState(null,'',base()+'#'+id)}
+    if(cur!==id){cur=id;frame('games/'+id+'.html',g.name);$('gname').textContent=g.name}
+    guard();
     $('play').hidden=false;document.body.style.overflow='hidden';
     setTimeout(()=>{try{$('fr').focus()}catch(e){}},300);
   }else{
-    if(cur){cur='';$('fr').src='about:blank'}
+    if(cur){cur='';frame('')}
+    $('tip').hidden=true;
     $('play').hidden=true;document.body.style.overflow='';scores();
   }
 }
+addEventListener('popstate',e=>{if(cur&&location.hash==='#'+cur&&!(e.state&&e.state.guard)){guard();tip()}});
 /* Refresh: fetch the newest version of the arcade. Scores and saved games are kept. */
 $('upd').addEventListener('click',async()=>{$('upd').querySelector('span').textContent='Refreshing…';
   try{if('serviceWorker' in navigator){const g=await navigator.serviceWorker.getRegistration();if(g)await g.update()}
     if(window.caches)for(const k of await caches.keys())await caches.delete(k)}catch(e){}
   location.reload()});
-$('back').addEventListener('click',()=>{location.hash='';route()});
+$('back').addEventListener('click',()=>{if(history.state&&history.state.guard)history.go(-2);else{history.replaceState(null,'',base());route()}});
 addEventListener('hashchange',route);
-shelf();route();
+shelf();route(true);
 }
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
