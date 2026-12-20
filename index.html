@@ -19,6 +19,9 @@ html,body{height:100%;margin:0}
 body{background:var(--plum);color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip}
 main{max-width:900px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 28px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 32px) max(16px,env(safe-area-inset-left,0px))}
 h1{font:400 clamp(40px,11vw,56px)/1.05 "Lilita One",system-ui,sans-serif;color:var(--sun);margin:0}
+.hd{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.hd h1{flex:1}
+.upd{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 16px 0 12px;border:2px solid rgba(255,182,39,.6);border-radius:999px;background:rgba(255,246,230,.08);color:var(--ink);font:800 16px Nunito,system-ui,sans-serif;cursor:pointer}
+.upd svg{width:20px;height:20px}.upd:active{background:rgba(255,182,39,.2)}.upd:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .lede{margin:6px 0 22px;font-weight:600;opacity:.85}
 .games{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));gap:14px}
 @media(min-width:620px){.games{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}}
@@ -43,7 +46,7 @@ iframe{flex:1;width:100%;border:0;display:block;background:#000}
 </style></head>
 <body>
 <main>
- <h1>Home arcade</h1>
+ <div class="hd"><h1>Home arcade</h1><button class="upd" id="upd" aria-label="Refresh the arcade to get the latest version"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4.5h-4.5"/></svg><span>Refresh</span></button></div>
  <p class="lede">Four games. No ads, no tracking, no accounts.</p>
  <nav class="games" id="games"></nav>
  <p class="note">Scores and progress are saved on this device only.</p>
@@ -119,6 +122,11 @@ function route(){
     $('play').hidden=true;document.body.style.overflow='';scores();
   }
 }
+/* Refresh: fetch the newest version of the arcade. Scores and saved games are kept. */
+$('upd').addEventListener('click',async()=>{$('upd').querySelector('span').textContent='Refreshing…';
+  try{if('serviceWorker' in navigator){const g=await navigator.serviceWorker.getRegistration();if(g)await g.update()}
+    if(window.caches)for(const k of await caches.keys())await caches.delete(k)}catch(e){}
+  location.reload()});
 $('back').addEventListener('click',()=>{location.hash='';route()});
 addEventListener('hashchange',route);
 shelf();route();
