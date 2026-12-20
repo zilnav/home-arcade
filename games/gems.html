@@ -43,7 +43,14 @@ header #lvl{width:auto;height:auto;min-height:44px;display:block;border-radius:1
 header button svg{width:22px;height:22px}
 .bar{display:flex;align-items:center;gap:8px;padding:8px 16px 0;max-width:620px;width:100%;margin:0 auto}
 #ref{width:48px;height:48px;border-radius:9px;background:#0b0818;flex:none;box-shadow:0 0 0 2px rgba(255,210,63,.35)}
-.mv{flex:1;line-height:1.15;overflow:hidden;white-space:nowrap}
+.mv{flex:1;line-height:1.15;overflow:hidden;white-space:nowrap;text-align:left;background:rgba(246,241,255,.06);border:2px solid rgba(255,210,63,.45);border-radius:12px;padding:3px 8px;color:var(--ink);font:inherit;cursor:pointer;min-height:44px}
+.mv:active{background:rgba(255,210,63,.18)}
+#cl{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(10,6,24,.62)}#cl[hidden]{display:none}
+.cl{width:min(420px,100%);max-height:100%;display:flex;flex-direction:column;padding:16px 14px 12px}.cl h2{font-size:30px;margin:0}.cl .sub{margin:2px 0 10px;font-weight:700;opacity:.75}
+.clg{min-height:0;flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;display:grid;grid-template-columns:1fr 1fr;gap:6px;text-align:left;padding:2px}
+.clr{display:flex;align-items:center;gap:8px;background:#e9e1fb;border-radius:12px;padding:5px 8px}.clr canvas{width:34px;height:34px;flex:none;border-radius:8px;background:var(--c)}
+.clr b{display:block;font:400 20px/1 Righteous,system-ui,sans-serif}.clr small{display:block;font-weight:700;font-size:12px;opacity:.75}.clr.done small{color:#2f9e44;opacity:1}
+.clx{margin:12px auto 0;min-height:48px;padding:0 34px;font-size:18px}
 .mv b{font:400 22px/1 Righteous,system-ui,sans-serif;display:block}
 .mv span{font-size:13px;opacity:.75;font-weight:700}
 .tb{min-height:44px;padding:0 12px;border-radius:999px;border:2px solid rgba(255,210,63,.6);background:transparent;color:var(--ink);font:700 15px Quicksand,system-ui,sans-serif;cursor:pointer;touch-action:none;flex:none}
@@ -77,13 +84,14 @@ header .fit[hidden]{display:none}
  </header>
  <div class="bar">
   <canvas id="ref" width="96" height="96" aria-label="The finished picture"></canvas>
-  <div class="mv"><b id="mv">0 left</b><span id="lk">16 × 16</span></div>
+  <button class="mv" id="cols" aria-label="Show the colors and how many of each"><b id="mv">0 left</b><span id="lk">colors ▾</span></button>
   <button class="tb" id="undo">Undo</button>
   <button class="tb" id="hint">Hint</button>
   <button class="tb" id="peek">Peek</button>
  </div>
  <div id="stage">
   <canvas id="cv"></canvas>
+  <div id="cl" hidden><div class="card cl" role="dialog" aria-label="Colors"><h2>Colors</h2><p class="sub" id="cls"></p><div class="clg" id="clg"></div><button class="go clx" id="clx">Close</button></div></div>
   <div id="ov" hidden>
    <div class="card">
     <h2 id="ovt">Gem mosaic</h2>
@@ -741,6 +749,24 @@ cv.addEventListener('wheel',e=>{/* mouse or trackpad zoom on a computer */
 },{passive:false});
 $('fit').addEventListener('click',()=>{fitView();tone(500,0.06,'sine',0.05)});
 $('undo').addEventListener('click',undo);
+/* the colors list: every color in this picture, how many gems it has, and how many still to place */
+function showColors(){
+  if(mode!=='play')return;
+  const tot={},left={},inBank={};T.forEach((c,j)=>{tot[c]=(tot[c]||0)+1;if(S.cur[j]!==c)left[c]=(left[c]||0)+1});S.bank.forEach(c=>inBank[c]=(inBank[c]||0)+1);
+  const cols=Object.keys(tot).sort((a,b)=>tot[b]-tot[a]),g=$('clg');g.textContent='';
+  $('cls').textContent=cols.length+' colors · '+T.length.toLocaleString()+' gems';
+  for(const c of cols){
+    const row=el('div','clr'+(left[c]?'':' done'));const cv2=el('canvas');cv2.width=cv2.height=68;row.style.setProperty('--c',PAL[c]);
+    cv2.getContext('2d').drawImage(makeGem(PAL[c],34),0,0,68,68);
+    const t=el('div');t.append(el('b','',tot[c].toLocaleString()),el('small','',left[c]?left[c]+' to go'+(inBank[c]?' · '+inBank[c]+' in bank':''):'✓ done'));
+    row.append(cv2,t);g.append(row);
+  }
+  $('cl').hidden=false;g.scrollTop=0;tone(560,0.05,'sine',0.04);
+}
+const hideColors=()=>{$('cl').hidden=true};
+$('cols').addEventListener('click',showColors);
+$('clx').addEventListener('click',hideColors);
+$('cl').addEventListener('click',e=>{if(e.target===$('cl'))hideColors()});
 $('hint').addEventListener('click',()=>{if(mode!=='play'||S.status!=='play')return;const h=findHint();if(!h)return;
   sel=h.sel;hint=h;hintT=3;showCell(h.sel.src==='board'?h.sel.cells[0]:h.to[0]);tone(880,0.1,'sine',0.06)});
 const pk=v=>e=>{if(mode!=='play')return;peek=v;$('peek').classList.toggle('on',v);if(v)try{$('peek').setPointerCapture(e.pointerId)}catch(_){}};
@@ -959,7 +985,7 @@ const ICON={on:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 function ui(){
   const l=$('lvl'),own=S.lv>=PICS.length;l.textContent=own?'My photo ▾':'Picture '+(S.lv+1)+' of '+PICS.length+' ▾';const sm=document.createElement('small');sm.textContent=own?'tap to choose':P().n+' · '+DIFFS[DIFF].n;l.append(sm);
   let w=0;for(let i=0;i<T.length;i++)if(S.cur[i]!==T[i])w++;
-  $('mv').textContent=w+' left';$('lk').textContent=N+' × '+N+' gems';
+  $('mv').textContent=w+' left';$('mv').style.fontSize=w>=1000?'17px':w>=100?'20px':'';$('lk').textContent=Object.keys(PAL).filter(k=>T.includes(k)).length+' colors ▾';
   $('undo').disabled=!hist.length;
   $('snd').innerHTML=S.muted?ICON.off:ICON.on;
 }
