@@ -611,7 +611,7 @@ function showCell(i){
   if(Z<1.02)return;const[x,y]=xyCell(i);
   setView(Z,gx+W/2-x-gs/2,gy+12+AV/2-y-gs/2);
 }
-function resize(){
+function resize(){try{wake(800)}catch(e){}
   const b=stage.getBoundingClientRect();if(!b.width||!b.height)return;
   W=b.width;H=b.height;DPR=Math.min(window.devicePixelRatio||1,2);
   cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';
@@ -691,7 +691,15 @@ function render(dt){
       ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(sx,gy+B);ctx.lineTo(sx+B*0.5,gy+B);ctx.lineTo(sx+B*1.3,gy);ctx.lineTo(sx+B*0.8,gy);ctx.fill();ctx.restore()}
   }
 }
-function loop(now){const dt=Math.min(0.05,(now-(last||now))/1000);last=now;render(dt);requestAnimationFrame(loop)}
+/* Battery saver: the screen is only redrawn while something is moving, or for a
+   moment after a touch. When nothing changes, the phone gets to rest. */
+let rafOn=false,awakeUntil=0;
+const busyNow=()=>!!(flights.length||Object.keys(pops).length||note||(hint&&hintT>0)||(shine>-1&&shine<1.4)||(sel&&sel.src==='bank'));
+function loop(now){const dt=Math.min(0.05,(now-(last||now))/1000);last=now;render(dt);if(!document.hidden&&(busyNow()||now<awakeUntil))requestAnimationFrame(loop);else rafOn=false}
+function wake(ms){awakeUntil=Math.max(awakeUntil,performance.now()+(ms||500));if(!rafOn&&!document.hidden){rafOn=true;last=0;requestAnimationFrame(loop)}}
+['pointerdown','pointermove','pointerup','pointercancel','wheel','keydown','keyup','click','touchstart','touchend'].forEach(t=>addEventListener(t,()=>wake(),{capture:true,passive:true}));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake(800)});
+addEventListener('resize',()=>wake(800));
 
 /* ---------- input ---------- */
 /* one finger: tap (on release), or drag to look around when zoomed in.
@@ -780,7 +788,7 @@ $('peek').addEventListener('keyup',()=>{peek=false;$('peek').classList.remove('o
 let ac=null;
 function tone(f,d,type,v,slide,delay){
   if(S.muted)return;
-  try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+  try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();clearTimeout(window.__acT);window.__acT=setTimeout(()=>{try{if(ac.state==='running')ac.suspend()}catch(e){}},4000);
     const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+(delay||0);
     o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);
     g.gain.setValueAtTime(v||0.1,t);g.gain.exponentialRampToValueAtTime(0.001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+0.02)}catch(e){}
@@ -982,7 +990,7 @@ $('plx').addEventListener('click',closeList);
 /* ---------- UI ---------- */
 const ICON={on:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>',
  off:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6"/></svg>'};
-function ui(){
+function ui(){try{wake()}catch(e){}
   const l=$('lvl'),own=S.lv>=PICS.length;l.textContent=own?'My photo ▾':'Picture '+(S.lv+1)+' of '+PICS.length+' ▾';const sm=document.createElement('small');sm.textContent=own?'tap to choose':P().n+' · '+DIFFS[DIFF].n;l.append(sm);
   let w=0;for(let i=0;i<T.length;i++)if(S.cur[i]!==T[i])w++;
   $('mv').textContent=w+' left';$('mv').style.fontSize=w>=1000?'17px':w>=100?'20px':'';$('lk').textContent=Object.keys(PAL).filter(k=>T.includes(k)).length+' colors ▾';
@@ -1027,7 +1035,7 @@ function start(data){
   if(data&&Array.isArray(data.cur)&&Array.isArray(data.bank)&&typeof data.cap==='number'&&ALL()[data.lv]&&data.cur.length===ALL()[data.lv].size**2){const keep={won:S.won,top:S.top,muted:S.muted};Object.assign(S,data,keep);load(S.lv);seen=true;layout();drawRef();ui()}
   else openPic(lv);
   if(S.status==='won')showOv('won');else if(S.status==='stuck')showOv('stuck');else if(!seen)showOv('title');
-  requestAnimationFrame(loop);
+  wake(1500);
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }

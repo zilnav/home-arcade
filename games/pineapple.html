@@ -249,7 +249,7 @@ function tone(f,d,type,v,slide,delay){
   if(S.muted)return;
   try{
     ac=ac||new(window.AudioContext||window.webkitAudioContext)();
-    if(ac.state==='suspended')ac.resume();
+    if(ac.state==='suspended')ac.resume();clearTimeout(window.__acT);window.__acT=setTimeout(()=>{try{if(ac.state==='running')ac.suspend()}catch(e){}},4000);
     const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+(delay||0);
     o.type=type||'sine';o.frequency.setValueAtTime(f,t);
     if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);
@@ -353,10 +353,18 @@ function render(){
   ctx.globalAlpha=1;ctx.restore();
 }
 let last=0;
-function loop(now){const dt=Math.min(0.05,(now-(last||now))/1000);last=now;step(dt);render();requestAnimationFrame(loop)}
+/* Battery saver: the screen is only redrawn while something is moving, or for a
+   moment after a touch. When nothing changes, the phone gets to rest. */
+let rafOn=false,awakeUntil=0;
+const busyNow=()=>!!(S.mode==='play');
+function loop(now){const dt=Math.min(0.05,(now-(last||now))/1000);last=now;step(dt);render();if(!document.hidden&&(busyNow()||now<awakeUntil))requestAnimationFrame(loop);else rafOn=false}
+function wake(ms){awakeUntil=Math.max(awakeUntil,performance.now()+(ms||500));if(!rafOn&&!document.hidden){rafOn=true;last=0;requestAnimationFrame(loop)}}
+['pointerdown','pointermove','pointerup','pointercancel','wheel','keydown','keyup','click','touchstart','touchend'].forEach(t=>addEventListener(t,()=>wake(),{capture:true,passive:true}));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake(800)});
+addEventListener('resize',()=>wake(800));
 
 /* ---------- layout ---------- */
-function resize(){
+function resize(){try{wake(800)}catch(e){}
   const b=stage.getBoundingClientRect();if(!b.width||!b.height)return;
   W=b.width;H=b.height;DPR=Math.min(window.devicePixelRatio||1,2);
   for(const c of[cv,bg]){c.width=Math.round(W*DPR);c.height=Math.round(H*DPR)}
@@ -446,7 +454,7 @@ function start(data){
   ui();
   if(S.mode==='play')S.mode='pause';
   if(S.mode==='over'||S.mode==='pause'||S.mode==='title')showOv();
-  requestAnimationFrame(loop);
+  wake(1500);
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }

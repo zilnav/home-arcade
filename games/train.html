@@ -135,7 +135,7 @@ function pos(d){
 }
 const slotX=i=>hx0+i*(hs+10);
 const qX=i=>16+colW*(i+0.5);
-function resize(){
+function resize(){try{wake(800)}catch(e){}
   const b=stage.getBoundingClientRect();if(!b.width||!b.height)return;
   const oldP=P;
   W=b.width;H=b.height;DPR=Math.min(window.devicePixelRatio||1,2);
@@ -307,7 +307,15 @@ function render(){
   }
   ctx.globalAlpha=1;
 }
-function loop(now){const dt=Math.min(0.05,(now-(last||now))/1000);last=now;step(dt);render();requestAnimationFrame(loop)}
+/* Battery saver: the screen is only redrawn while something is moving, or for a
+   moment after a touch. When nothing changes, the phone gets to rest. */
+let rafOn=false,awakeUntil=0;
+const busyNow=()=>!!(parts.length||(S.status==='play'&&mode==='play'&&(S.track.length||S.bul.length)));
+function loop(now){const dt=Math.min(0.05,(now-(last||now))/1000);last=now;step(dt);render();if(!document.hidden&&(busyNow()||now<awakeUntil))requestAnimationFrame(loop);else rafOn=false}
+function wake(ms){awakeUntil=Math.max(awakeUntil,performance.now()+(ms||500));if(!rafOn&&!document.hidden){rafOn=true;last=0;requestAnimationFrame(loop)}}
+['pointerdown','pointermove','pointerup','pointercancel','wheel','keydown','keyup','click','touchstart','touchend'].forEach(t=>addEventListener(t,()=>wake(),{capture:true,passive:true}));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake(800)});
+addEventListener('resize',()=>wake(800));
 
 /* ---------- input ---------- */
 cv.addEventListener('pointerdown',e=>{
@@ -326,7 +334,7 @@ cv.addEventListener('pointerdown',e=>{
 let ac=null;
 function tone(f,d,type,v,slide,delay){
   if(S.muted)return;
-  try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+  try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();clearTimeout(window.__acT);window.__acT=setTimeout(()=>{try{if(ac.state==='running')ac.suspend()}catch(e){}},4000);
     const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+(delay||0);
     o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);
     g.gain.setValueAtTime(v||0.1,t);g.gain.exponentialRampToValueAtTime(0.001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+0.02)}catch(e){}
@@ -390,7 +398,7 @@ function start(data){
   else buildLevel(clamp(sv.lv||0,0,LV.length-1));
   seenIt=seen;
   if(S.status==='won')showOv('won');else if(S.status==='lost')showOv('lost');else if(!seen)showOv('title');
-  requestAnimationFrame(loop);
+  wake(1500);
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
