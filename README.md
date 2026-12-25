@@ -1,6 +1,6 @@
 # Home arcade
 
-An ad-free little arcade of phone games: Gem mosaic, Pineapple, Quilt and Train.
+An ad-free little arcade of phone games: Gem mosaic, Pearl breaker, Pineapple, Quilt and Train.
 
 Play it at **https://zilnav.github.io/home-arcade/**
 
