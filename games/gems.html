@@ -60,7 +60,7 @@ header button svg{width:22px;height:22px}
 .tb:active,.tb.on{background:rgba(255,210,63,.18)}
 .tb:disabled{opacity:.35}
 .tb.ic{width:52px;min-height:52px;padding:2px 0 0;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}.tb.ic svg{width:22px;height:22px}.tb.ic i{font:700 11px/1 Quicksand,system-ui,sans-serif;font-style:normal;opacity:.85}
-.swb{position:relative;flex:none;display:none}.mv.held .swb{display:block}.swb em{position:absolute;right:-6px;bottom:-4px;min-width:20px;height:20px;padding:0 4px;border-radius:10px;background:#fff;color:#1a1030;font:800 12px/20px Quicksand,system-ui,sans-serif;font-style:normal;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+.swb{position:relative;flex:none;display:none}.mv.held .swb{display:block}.swb em[hidden]{display:none}.swb em{position:absolute;right:-6px;bottom:-4px;min-width:20px;height:20px;padding:0 4px;border-radius:10px;background:#fff;color:#1a1030;font:800 12px/20px Quicksand,system-ui,sans-serif;font-style:normal;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.5)}
 button:focus-visible{outline:3px solid var(--glow);outline-offset:2px}
 #stage{flex:1;position:relative;touch-action:none;overflow:hidden}
 #cv{position:absolute;inset:0;display:block}
@@ -459,7 +459,7 @@ const PICS=[
 const BANK_COLS=12,BANK_ROWS=5;
 const CFG=i=>({lock:i<2?0:12});
 const S={lv:0,cur:[],bank:[],cap:60,done:[],status:'play',muted:false,top:0,won:[]};
-let sel=null;
+let sel=null,look=null;
 let W=0,H=0,DPR=1,N=16,gs=0,gx=0,gy=0,bs=0,bx0=0,by0=0,cache={},flights=[],pops={},hint=null,hintT=0,peek=false,mode='play',shine=-9,last=0,hist=[],note=null,T=[],PAL={};
 let bgs=0,bgx=0,bgy=0,Z=1,ZMAX=1,AV=0,cacheGs=0,zoomTold=false;
 
@@ -552,7 +552,7 @@ function solvable(cur0,cap0){
 /* bgCv is the finished picture as flat color tiles: it sits under the gems, so the
    color showing around each gem (and in each empty socket) is the color that belongs there */
 let bgCv=null,SOCK={};
-function load(i){S.lv=ALL()[i]?i:0;N=P().size;PAL=P().p;T=cellsOf(P()).slice();
+function load(i){look=null;S.lv=ALL()[i]?i:0;N=P().size;PAL=P().p;T=cellsOf(P()).slice();
   bgCv=document.createElement('canvas');bgCv.width=bgCv.height=N;const x=bgCv.getContext('2d');
   T.forEach((v,j)=>{x.fillStyle=PAL[v];x.fillRect(j%N,Math.floor(j/N),1,1)});
   SOCK={};for(const k in PAL)SOCK[k]=mix(PAL[k],-0.2);
@@ -606,7 +606,7 @@ const wrong=i=>S.cur[i]!==''&&S.cur[i]!==T[i];
 const DUR=0.2,gap=k=>Math.max(0.012,Math.min(0.055,1.1/k));let tickN=0,tickAt=0;
 function fly(col,from,to,s0,s1,dest,delay){flights.push({col,x0:from[0],y0:from[1],x1:to[0],y1:to[1],s0,s1,dest,t:-delay/DUR})}
 function remember(){hist.push(JSON.stringify({cur:S.cur,bank:S.bank,cap:S.cap,done:S.done}));if(hist.length>80)hist.shift()}
-function pick(s){sel=s;hint=null;tone(s.src==='bank'?720:620,0.06,'sine',0.05)}
+function pick(s){sel=s;look=null;hint=null;tone(s.src==='bank'?720:620,0.06,'sine',0.05)}
 function drop(){if(sel){sel=null;tone(300,0.05,'sine',0.04)}}
 function bankMid(){return[bx0+(BANK_COLS*(bs+4)-4)/2-gs/2,by0]}
 function tapCell(i){
@@ -632,7 +632,7 @@ function tapCell(i){
     }
     after();return;
   }
-  if(v===T[i]){pops[i]=0;tone(260,0.05,'sine',0.04);return}
+  if(v===T[i]){pops[i]=0;tone(260,0.05,'sine',0.04);if(!sel)look=v;return}
   if(sel&&sel.src==='board'&&sel.cells.includes(i)){drop();return}
   pick({src:'board',cells:patchOf(S.cur,i),c:v});
 }
@@ -867,7 +867,8 @@ const busyNow=()=>!!(flights.length||Object.keys(pops).length||note||(hint&&hint
 /* the box above the board: whole-picture count, or the held color's own numbers */
 let statKey='';
 function stats(){
-  const c=sel&&S.status!=='won'?sel.c:null,held=c?(sel.cells?sel.cells.length:S.bank.filter(v=>v===c).length):0;let w=0,tot=0,okc=0;
+  if(S.status==='won'||(look&&!T.includes(look)))look=null;
+  const c=S.status==='won'?null:sel?sel.c:look,held=sel&&c?(sel.cells?sel.cells.length:S.bank.filter(v=>v===c).length):0;let w=0,tot=0,okc=0;
   for(let j=0;j<T.length;j++){if(S.cur[j]!==T[j])w++;if(c&&T[j]===c){tot++;if(S.cur[j]===c)okc++}}
   const key=c+'|'+held+'|'+S.bank.length+'|'+w+'|'+okc+'|'+T.length;
   if(key===statKey)return;statKey=key;
@@ -877,7 +878,7 @@ function stats(){
   box.classList.add('held');box.style.setProperty('--hc',PAL[c]);let Lc=60;try{Lc=lab(PAL[c])[0]}catch(e){}box.style.setProperty('--hcn',Lc<55?mix(PAL[c],Lc<30?0.6:0.45):PAL[c]);
   const g=$('sw').getContext('2d');g.clearRect(0,0,68,68);g.drawImage(makeGem(PAL[c],34),0,0,68,68);
   mv.textContent=go.toLocaleString()+' to go';mv.style.fontSize=go>=1000?'18px':'';
-  $('hn').textContent=held;$('cn').textContent=colorName(c);lk.textContent=okc.toLocaleString()+' of '+tot.toLocaleString()+' placed'+(bank?' · '+bank+' in bank':'');
+  $('hn').textContent=held;$('hn').hidden=!held;if(!go)mv.textContent='All placed ✓';$('cn').textContent=colorName(c);lk.textContent=okc.toLocaleString()+' of '+tot.toLocaleString()+' placed'+(bank?' · '+bank+' in bank':'');
 }
 function loop(now){const dt=Math.min(0.05,(now-(last||now))/1000);last=now;render(dt);stats();if(!document.hidden&&(busyNow()||now<awakeUntil))requestAnimationFrame(loop);else rafOn=false}
 function wake(ms){awakeUntil=Math.max(awakeUntil,performance.now()+(ms||500));if(!rafOn&&!document.hidden){rafOn=true;last=0;requestAnimationFrame(loop)}}
@@ -901,6 +902,7 @@ function tapAt(x,y){
     const inSlot=x>=bx0-2&&x<=bx0+bw+2&&y>=by0-2&&y<=by0+bh+2;
     tapBank(inSlot?br*BANK_COLS+bc:-1);return;
   }
+  look=null;
 }
 function pinchStart(){
   const[a,b]=[...pts.values()];
@@ -948,7 +950,7 @@ function showColors(){
   const cols=Object.keys(tot).sort((a,b)=>tot[b]-tot[a]),g=$('clg');g.textContent='';
   $('cls').textContent=cols.length+' colors · '+T.length.toLocaleString()+' gems';
   for(const c of cols){
-    const row=el('div','clr'+(left[c]?'':' done')+(sel&&sel.c===c?' hl':''));const cv2=el('canvas');cv2.width=cv2.height=68;row.style.setProperty('--c',PAL[c]);
+    const row=el('div','clr'+(left[c]?'':' done')+((sel?sel.c:look)===c?' hl':''));const cv2=el('canvas');cv2.width=cv2.height=68;row.style.setProperty('--c',PAL[c]);
     cv2.getContext('2d').drawImage(makeGem(PAL[c],34),0,0,68,68);
     const t=el('div');t.append(el('i','cnm',colorName(c)),el('b','',tot[c].toLocaleString()),el('small','',left[c]?left[c]+' to go'+(inBank[c]?' · '+inBank[c]+' in bank':''):'✓ done'));
     row.append(cv2,t);g.append(row);
