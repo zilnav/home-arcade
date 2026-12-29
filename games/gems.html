@@ -68,6 +68,8 @@ header .fit[hidden]{display:none}
 .card p{margin:0 0 16px;font-weight:600}
 .go{font:700 21px/1 Quicksand,system-ui,sans-serif;background:var(--rose);color:#fff;border:0;border-radius:999px;min-height:56px;padding:0 38px;box-shadow:0 5px 0 #b5307a;cursor:pointer}
 .go:active{transform:translateY(3px);box-shadow:0 2px 0 #b5307a}
+.go2{display:block;margin:14px auto 0;background:#6b4fd8;box-shadow:0 5px 0 #43309a;font-size:19px;min-height:50px}.go2:active{box-shadow:0 2px 0 #43309a}
+#ov #go{display:block;margin:0 auto}
 .alt{display:block;margin:12px auto 0;background:none;border:0;color:var(--deep);font:700 16px Quicksand,system-ui,sans-serif;text-decoration:underline;min-height:44px;cursor:pointer}
 .alt[hidden]{display:none}
 @media(max-width:440px){h1{display:none}}
@@ -97,6 +99,7 @@ header .fit[hidden]{display:none}
     <h2 id="ovt">Gem mosaic</h2>
     <p id="ovm"></p>
     <button class="go" id="go">Play</button>
+    <button class="go go2" id="rnd" hidden>🔀 Random picture</button>
     <button class="alt" id="alt" hidden></button>
    </div>
   </div>
@@ -1155,13 +1158,13 @@ function ui(){try{wake()}catch(e){}
   $('snd').innerHTML=S.muted?ICON.off:ICON.on;
 }
 function showOv(m){
-  mode=m;const alt=$('alt');alt.hidden=true;
+  mode=m;const alt=$('alt');alt.hidden=true;$('rnd').hidden=true;
   if(m==='title'){$('ovt').textContent='Gem mosaic';$('ovm').textContent='Every gem starts in the wrong place. The color showing around each gem is the color that belongs there. Tap a gem to pick up its whole patch (same-color gems touching, even corner to corner). Then tap where it goes: an empty spot of its color fills that whole empty area, or tap the bank to park it. Tap a color in the bank, then an empty spot, to send it back. Each color you finish opens 4 more bank spots. Pinch to zoom on big pictures. Tap the picture name at the top to choose another picture or use your own photo.';$('go').textContent='Play'}
   const own=S.lv>=PICS.length,what=own?'your photo':'the '+P().n.toLowerCase();
   if(m==='won'){const more=S.lv<PICS.length-1;
     $('ovt').textContent='It glows!';
     $('ovm').textContent=(own?'Your photo':'The '+P().n.toLowerCase())+' is complete. You have finished '+S.top+' of the '+PICS.length+' pictures.';
-    $('go').textContent=more?'Next picture':'Choose a picture';alt.hidden=false;alt.textContent='Replay this one'}
+    $('go').textContent=more?'Next in order':'Choose a picture';$('rnd').hidden=false;alt.hidden=false;alt.textContent='Replay this one'}
   if(m==='stuck'){$('ovt').textContent='Out of room';$('ovm').textContent='The bank is full and nothing in it fits an empty spot. Undo a few moves, or start this picture over.';$('go').textContent='Undo';alt.hidden=false;alt.textContent='Start over'}
   if(m==='pick'){$('ovt').textContent='Start over?';$('ovm').textContent='Reshuffle '+what+' and empty the bank.';$('go').textContent='Start over';alt.hidden=false;alt.textContent='Keep playing'}
   $('ov').hidden=false;setTimeout(()=>{try{$('go').focus({preventScroll:true})}catch(e){}},50);
@@ -1174,6 +1177,9 @@ $('go').addEventListener('click',()=>{
   if(mode==='won'){if(S.lv<PICS.length-1){openPic(S.lv+1);save();hideOv();if(S.status==='stuck')showOv('stuck')}else openList();return}
   startLevel(S.lv);hideOv();
 });
+/* random: an unfinished picture other than this one, or any other once all are done */
+function randomPic(){const done=n=>S.won.some(w=>w===n||w.startsWith(n+' · '));let pool=PICS.map((p,i)=>i).filter(i=>i!==S.lv&&!done(PICS[i].n));if(!pool.length)pool=PICS.map((p,i)=>i).filter(i=>i!==S.lv);return pool[Math.floor(Math.random()*pool.length)]}
+$('rnd').addEventListener('click',()=>{if(mode!=='won')return;openPic(randomPic());save();hideOv();if(S.status==='stuck')showOv('stuck')});
 $('alt').addEventListener('click',()=>{if(mode==='won'||mode==='stuck')startLevel(S.lv);hideOv()});
 $('rs').addEventListener('click',()=>{if(mode==='play'&&S.status!=='won')showOv('pick')});
 $('snd').addEventListener('click',()=>{S.muted=!S.muted;save();ui();tone(660,0.1,'triangle',0.1)});
