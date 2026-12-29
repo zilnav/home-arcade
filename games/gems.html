@@ -43,7 +43,7 @@ header #lvl{width:auto;height:auto;min-height:44px;display:block;border-radius:1
 header button svg{width:22px;height:22px}
 .bar{display:flex;align-items:center;gap:8px;padding:8px 16px 0;max-width:620px;width:100%;margin:0 auto}
 #ref{display:none;width:48px;height:48px;border-radius:9px;background:#0b0818;flex:none;box-shadow:0 0 0 2px rgba(255,210,63,.35)}
-.mv{flex:1;min-height:52px!important;line-height:1.15;overflow:hidden;white-space:nowrap;text-align:left;background:rgba(246,241,255,.06);border:2px solid rgba(255,210,63,.45);border-radius:12px;padding:3px 8px;color:var(--ink);font:inherit;cursor:pointer;min-height:44px}
+.mv{flex:1;min-height:52px!important;height:52px;line-height:1.15;overflow:hidden;white-space:nowrap;text-align:left;background:rgba(246,241,255,.06);border:2px solid rgba(255,210,63,.45);border-radius:12px;padding:3px 8px;color:var(--ink);font:inherit;cursor:pointer;min-height:44px}
 .mv:active{background:rgba(255,210,63,.18)}
 #cl{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(10,6,24,.62)}#cl[hidden]{display:none}
 .cl{width:min(420px,100%);max-height:100%;display:flex;flex-direction:column;padding:16px 14px 12px}.cl h2{font-size:30px;margin:0}.cl .sub{margin:2px 0 10px;font-weight:700;opacity:.75}
@@ -747,8 +747,9 @@ function drawRef(){
 }
 
 /* ---------- layout ---------- */
-function layout(){
+function layout(keep){
   if(!W||!T.length)return;
+  const z0=Z,fx=gs?(W0/2-gx)/(gs*N):.5,fy=gs?(H0c-gy)/(gs*N):.5;
   const pad=12;
   bs=Math.floor(Math.min(34,(W-2*pad-(BANK_COLS-1)*4)/BANK_COLS));
   const bankH=BANK_ROWS*(bs+4)-4;
@@ -758,8 +759,11 @@ function layout(){
   bgx=(W-bgs*N)/2;bgy=pad+Math.max(0,(avail-bgs*N)/2);
   ZMAX=Math.max(1,Math.min(5,46/bgs));
   cache={};for(const k in PAL)cache[k+'b']=makeGem(PAL[k],bs);
-  setView(1,bgx,bgy);sharpen(true);
+  /* a size change while zoomed keeps the zoom and the spot in the middle */
+  if(keep&&z0>1.02){const g2=bgs*clamp(z0,1,ZMAX);setView(z0,W/2-fx*g2*N,12+AV/2-fy*g2*N)}else setView(1,bgx,bgy);
+  W0=W;H0c=12+AV/2;sharpen(true);
 }
+let W0=0,H0c=0;
 /* zoom: gs/gx/gy are the on-screen cell size and board corner */
 function setView(z,vx,vy){
   const pad=12;Z=clamp(z,1,ZMAX);gs=bgs*Z;const B=gs*N;
@@ -780,7 +784,7 @@ function resize(){try{wake(800)}catch(e){}
   const b=stage.getBoundingClientRect();if(!b.width||!b.height)return;
   W=b.width;H=b.height;DPR=Math.min(window.devicePixelRatio||1,2);
   cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';
-  flights=[];layout();
+  flights=[];layout(true);
 }
 const ro=new ResizeObserver(resize);ro.observe(stage);
 
