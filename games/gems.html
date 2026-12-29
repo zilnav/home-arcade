@@ -615,7 +615,7 @@ function tapCell(i){
   if(v===''){
     if(!sel){say(xyCell(i),'Pick up a patch first','#f6f1ff');tone(220,0.08,'sine',0.05);return}
     if(T[i]!==sel.c){say(xyCell(i),'This spot needs another color','#ff9ab8');tone(150,0.12,'square',0.04);buzz(20);return}
-    const space=spaceOf(S.cur,i),c=sel.c;remember();hint=null;
+    const space=spaceOf(S.cur,i),c=sel.c;remember();hint=null;look=null;
     if(sel.src==='board'){
       const k=Math.min(sel.cells.length,space.length),step=gap(k);
       for(let m=0;m<k;m++){const from=sel.cells[m];S.cur[space[m]]=c;S.cur[from]='';fly(c,xyCell(from),xyCell(space[m]),gs,gs,'c'+space[m],m*step)}
@@ -632,11 +632,11 @@ function tapCell(i){
     }
     after();return;
   }
-  if(v===T[i]){pops[i]=0;tone(260,0.05,'sine',0.04);if(!sel)look=v;return}
+  if(v===T[i]){pops[i]=0;tone(260,0.05,'sine',0.04);look=v;statKey='';stats();return}
   if(sel&&sel.src==='board'&&sel.cells.includes(i)){drop();return}
   pick({src:'board',cells:patchOf(S.cur,i),c:v});
 }
-function park(){
+function park(){look=null;
   const free=S.cap-S.bank.length,c=sel.c;
   if(free<=0){say(bankMid(),'Bank full — send a color back first','#ff9ab8');tone(150,0.15,'square',0.05);buzz(30);return}
   remember();hint=null;
@@ -648,7 +648,7 @@ function park(){
   if(rest.length)say(bankMid(),'Bank full — '+rest.length+' still picked up','#ff9ab8');
   sweep(k,0);after();
 }
-function tapBank(k){
+function tapBank(k){look=null;
   if(S.status!=='play')return;
   if(k>=0&&k<S.bank.length){
     const c=S.bank[k];
@@ -868,7 +868,7 @@ const busyNow=()=>!!(flights.length||Object.keys(pops).length||note||(hint&&hint
 let statKey='';
 function stats(){
   if(S.status==='won'||(look&&!T.includes(look)))look=null;
-  const c=S.status==='won'?null:sel?sel.c:look,held=sel&&c?(sel.cells?sel.cells.length:S.bank.filter(v=>v===c).length):0;let w=0,tot=0,okc=0;
+  const c=S.status==='won'?null:look||(sel&&sel.c),held=sel&&c&&c===sel.c?(sel.cells?sel.cells.length:S.bank.filter(v=>v===c).length):0;let w=0,tot=0,okc=0;
   for(let j=0;j<T.length;j++){if(S.cur[j]!==T[j])w++;if(c&&T[j]===c){tot++;if(S.cur[j]===c)okc++}}
   const key=c+'|'+held+'|'+S.bank.length+'|'+w+'|'+okc+'|'+T.length;
   if(key===statKey)return;statKey=key;
@@ -950,7 +950,7 @@ function showColors(){
   const cols=Object.keys(tot).sort((a,b)=>tot[b]-tot[a]),g=$('clg');g.textContent='';
   $('cls').textContent=cols.length+' colors · '+T.length.toLocaleString()+' gems';
   for(const c of cols){
-    const row=el('div','clr'+(left[c]?'':' done')+((sel?sel.c:look)===c?' hl':''));const cv2=el('canvas');cv2.width=cv2.height=68;row.style.setProperty('--c',PAL[c]);
+    const row=el('div','clr'+(left[c]?'':' done')+((look||(sel&&sel.c))===c?' hl':''));const cv2=el('canvas');cv2.width=cv2.height=68;row.style.setProperty('--c',PAL[c]);
     cv2.getContext('2d').drawImage(makeGem(PAL[c],34),0,0,68,68);
     const t=el('div');t.append(el('i','cnm',colorName(c)),el('b','',tot[c].toLocaleString()),el('small','',left[c]?left[c]+' to go'+(inBank[c]?' · '+inBank[c]+' in bank':''):'✓ done'));
     row.append(cv2,t);g.append(row);
