@@ -51,7 +51,9 @@ header button svg{width:22px;height:22px}
 .clr{display:flex;align-items:center;gap:8px;background:#e9e1fb;border-radius:12px;padding:5px 8px}.clr canvas{width:34px;height:34px;flex:none;border-radius:8px;background:var(--c)}
 .clr b{display:block;font:400 20px/1 Righteous,system-ui,sans-serif}.clr small{display:block;font-weight:700;font-size:12px;opacity:.75}.clr.done small{color:#2f9e44;opacity:1}
 .clx{margin:12px auto 0;min-height:48px;padding:0 34px;font-size:18px}
+.clr .cnm{display:block;font:800 12px/1.2 Quicksand,system-ui,sans-serif;font-style:normal;text-transform:uppercase;letter-spacing:.03em;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mv b{font:400 22px/1 Righteous,system-ui,sans-serif;display:block}
+.mv .tx .cn{display:none;font:800 12px/1.1 Quicksand,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--hc);opacity:1;filter:brightness(1.35)}.mv.held .tx .cn{display:block}.mv.held b{font-size:19px}.mv.held #lk{font-size:12px}
 .mv span{font-size:13px;opacity:.75;font-weight:700}
 .mv{display:flex;align-items:center;gap:8px}.mv .tx{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis}.mv .tx span{display:block;overflow:hidden;text-overflow:ellipsis}#sw{width:36px;height:36px;display:block}.mv.held{border-color:var(--hc,#ffd23f);background:rgba(246,241,255,.1)}
 .tb{min-height:44px;padding:0 12px;border-radius:999px;border:2px solid rgba(255,210,63,.6);background:transparent;color:var(--ink);font:700 15px Quicksand,system-ui,sans-serif;cursor:pointer;touch-action:none;flex:none}
@@ -89,7 +91,7 @@ h1{display:none}
  </header>
  <div class="bar">
   <canvas id="ref" width="96" height="96" aria-label="The finished picture"></canvas>
-  <button class="mv" id="cols" aria-label="Show the colors and how many of each"><span class="swb"><canvas id="sw" width="68" height="68"></canvas><em id="hn">0</em></span><span class="tx"><b id="mv">0 left</b><span id="lk">colors ▾</span></span></button>
+  <button class="mv" id="cols" aria-label="Show the colors and how many of each"><span class="swb"><canvas id="sw" width="68" height="68"></canvas><em id="hn">0</em></span><span class="tx"><span class="cn" id="cn"></span><b id="mv">0 left</b><span id="lk">colors ▾</span></span></button>
   <button class="tb ic" id="undo" aria-label="Undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><i>Undo</i></button>
   <button class="tb ic" id="hint" aria-label="Hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><i>Hint</i></button>
   <button class="tb ic" id="peek" aria-label="Peek at the picture (hold)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><i>Peek</i></button>
@@ -871,7 +873,7 @@ function stats(){
   box.classList.add('held');box.style.setProperty('--hc',PAL[c]);
   const g=$('sw').getContext('2d');g.clearRect(0,0,68,68);g.drawImage(makeGem(PAL[c],34),0,0,68,68);
   mv.textContent=go.toLocaleString()+' to go';mv.style.fontSize=go>=1000?'18px':'';
-  $('hn').textContent=held;lk.textContent=okc.toLocaleString()+' of '+tot.toLocaleString()+' placed'+(bank?' · '+bank+' in bank':'');
+  $('hn').textContent=held;$('cn').textContent=colorName(c);lk.textContent=okc.toLocaleString()+' of '+tot.toLocaleString()+' placed'+(bank?' · '+bank+' in bank':'');
 }
 function loop(now){const dt=Math.min(0.05,(now-(last||now))/1000);last=now;render(dt);stats();if(!document.hidden&&(busyNow()||now<awakeUntil))requestAnimationFrame(loop);else rafOn=false}
 function wake(ms){awakeUntil=Math.max(awakeUntil,performance.now()+(ms||500));if(!rafOn&&!document.hidden){rafOn=true;last=0;requestAnimationFrame(loop)}}
@@ -944,7 +946,7 @@ function showColors(){
   for(const c of cols){
     const row=el('div','clr'+(left[c]?'':' done'));const cv2=el('canvas');cv2.width=cv2.height=68;row.style.setProperty('--c',PAL[c]);
     cv2.getContext('2d').drawImage(makeGem(PAL[c],34),0,0,68,68);
-    const t=el('div');t.append(el('b','',tot[c].toLocaleString()),el('small','',left[c]?left[c]+' to go'+(inBank[c]?' · '+inBank[c]+' in bank':''):'✓ done'));
+    const t=el('div');t.append(el('i','cnm',colorName(c)),el('b','',tot[c].toLocaleString()),el('small','',left[c]?left[c]+' to go'+(inBank[c]?' · '+inBank[c]+' in bank':''):'✓ done'));
     row.append(cv2,t);g.append(row);
   }
   $('cl').hidden=false;g.scrollTop=0;tone(560,0.05,'sine',0.04);
@@ -1072,6 +1074,17 @@ function lab(hex){const n=parseInt(hex.slice(1),16);const f=v=>{v/=255;return v<
   const[r,g,b]=[f(n>>16),f((n>>8)&255),f(n&255)];const X=(r*0.4124+g*0.3576+b*0.1805)/0.95047,Y=r*0.2126+g*0.7152+b*0.0722,Z=(r*0.0193+g*0.1192+b*0.9505)/1.08883;
   const h=t=>t>0.008856?Math.cbrt(t):7.787*t+16/116;return[116*h(Y)-16,500*(h(X)-h(Y)),200*(h(Y)-h(Z))]}
 const dE=(a,b)=>{const p=lab(a),q=lab(b);return Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])};
+/* friendly color names: nearest match; repeats in one picture get Dark/Light */
+const CNAMES=[['Red','#e03131'],['Cherry','#c92a2a'],['Maroon','#7d1a1a'],['Orange','#f76707'],['Burnt orange','#e8590c'],['Peach','#ffc078'],['Yellow','#ffd43b'],['Gold','#fab005'],['Cream','#ffe3a0'],['Lime','#94d82d'],['Mint','#69db7c'],['Green','#2f9e44'],['Forest green','#1e6b34'],['Teal','#0ca678'],['Turquoise','#22b8cf'],['Aqua','#3bc9db'],['Sky blue','#8fd3ff'],['Ice blue','#a5d8ff'],['Blue','#1c7ed6'],['Navy','#1864ab'],['Midnight','#141a4a'],['Indigo','#5f3dc4'],['Violet','#7048e8'],['Purple','#ae3ec9'],['Lavender','#b197fc'],['Lilac','#d0bfff'],['Pink','#f783ac'],['Bubblegum','#ff8cc6'],['Salmon','#ffa8a8'],['Brown','#7a4014'],['Tan','#c48a4a'],['Gray','#8d93a1'],['Charcoal','#2b2d42'],['Black','#111111'],['White','#ffffff'],['Silver','#ced4da'],['Olive','#6b7a1e'],['Plum','#5c1f4f'],['Beige','#e9d8b4'],['Rose','#e64980']].map(([n,h])=>[n,lab(h)]);
+let cnCache=null,cnFor=null;
+function colorName(k){
+  if(cnFor!==PAL){cnFor=PAL;cnCache={};const by={};
+    for(const key of Object.keys(PAL)){let L;try{L=lab(PAL[key])}catch(e){continue}let best='Color',bd=1e9;for(const[n,q]of CNAMES){const d=Math.hypot(L[0]-q[0],L[1]-q[1],L[2]-q[2]);if(d<bd){bd=d;best=n}}(by[best]=by[best]||[]).push([key,L[0]])}
+    for(const n in by){const g=by[n].sort((a,b)=>a[1]-b[1]);
+      if(g.length===1)cnCache[g[0][0]]=n;
+      else{const W={2:['Dark','Light'],3:['Dark','','Light'],4:['Darkest','Dark','Light','Lightest'],5:['Darkest','Dark','','Light','Lightest']}[g.length];g.forEach(([key],i)=>{const pre=W?W[i]:'';cnCache[key]=W?(pre?pre+' '+n.toLowerCase():n):n+' '+(i+1)})}}}
+  return cnCache[k]||'Color';
+}
 /* split each sizable patch of a color into lit / shaded tones, like light from the top left */
 function shadeUp(g,pal,n,levels){
   pal={...pal};const used=new Set(Object.keys(pal)),keyFor=k=>{for(const c of[k.toUpperCase(),...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'])if(!used.has(c)){used.add(c);return c}};
