@@ -49,11 +49,11 @@ header button svg{width:22px;height:22px}
 .cl{width:min(420px,100%);max-height:100%;display:flex;flex-direction:column;padding:16px 14px 12px}.cl h2{font-size:30px;margin:0}.cl .sub{margin:2px 0 10px;font-weight:700;opacity:.75}
 .clg{min-height:0;flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;display:grid;grid-template-columns:1fr 1fr;gap:6px;text-align:left;padding:2px}
 .clr{display:flex;align-items:center;gap:8px;background:#e9e1fb;border-radius:12px;padding:5px 8px}.clr canvas{width:34px;height:34px;flex:none;border-radius:8px;background:var(--c)}
-.clr b{display:block;font:400 20px/1 Righteous,system-ui,sans-serif}.clr small{display:block;font-weight:700;font-size:12px;opacity:.75}.clr.done small{color:#2f9e44;opacity:1}
+.clr b{display:block;font:400 20px/1 Righteous,system-ui,sans-serif}.clr small{display:block;font-weight:700;font-size:12px;opacity:.75}.clr.done small{color:#2f9e44;opacity:1}.clr.hl{background:#fff;box-shadow:inset 0 0 0 3px #b5307a}
 .clx{margin:12px auto 0;min-height:48px;padding:0 34px;font-size:18px}
 .clr .cnm{display:block;font:800 12px/1.2 Quicksand,system-ui,sans-serif;font-style:normal;text-transform:uppercase;letter-spacing:.03em;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mv b{font:400 22px/1 Righteous,system-ui,sans-serif;display:block}
-.mv .tx .cn{display:none;font:800 12px/1.1 Quicksand,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--hc);opacity:1;filter:brightness(1.35)}.mv.held .tx .cn{display:block}.mv.held b{font-size:19px}.mv.held #lk{font-size:12px}
+.mv .tx .cn{display:none;font:800 12px/1.1 Quicksand,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--hcn);opacity:1}.mv.held .tx .cn{display:block}.mv.held b{font-size:19px}.mv.held #lk{font-size:12px}
 .mv span{font-size:13px;opacity:.75;font-weight:700}
 .mv{display:flex;align-items:center;gap:8px}.mv .tx{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis}.mv .tx span{display:block;overflow:hidden;text-overflow:ellipsis}#sw{width:36px;height:36px;display:block}.mv.held{border-color:var(--hc,#ffd23f);background:rgba(246,241,255,.1)}
 .tb{min-height:44px;padding:0 12px;border-radius:999px;border:2px solid rgba(255,210,63,.6);background:transparent;color:var(--ink);font:700 15px Quicksand,system-ui,sans-serif;cursor:pointer;touch-action:none;flex:none}
@@ -870,7 +870,7 @@ function stats(){
   const box=$('cols'),mv=$('mv'),lk=$('lk');
   if(!c){box.classList.remove('held');mv.textContent=w.toLocaleString()+' left';mv.style.fontSize=w>=1000?'18px':'';lk.textContent=Object.keys(PAL).filter(k=>T.includes(k)).length+' colors ▾';return}
   const bank=S.bank.filter(v=>v===c).length,go=tot-okc;
-  box.classList.add('held');box.style.setProperty('--hc',PAL[c]);
+  box.classList.add('held');box.style.setProperty('--hc',PAL[c]);let Lc=60;try{Lc=lab(PAL[c])[0]}catch(e){}box.style.setProperty('--hcn',Lc<55?mix(PAL[c],Lc<30?0.6:0.45):PAL[c]);
   const g=$('sw').getContext('2d');g.clearRect(0,0,68,68);g.drawImage(makeGem(PAL[c],34),0,0,68,68);
   mv.textContent=go.toLocaleString()+' to go';mv.style.fontSize=go>=1000?'18px':'';
   $('hn').textContent=held;$('cn').textContent=colorName(c);lk.textContent=okc.toLocaleString()+' of '+tot.toLocaleString()+' placed'+(bank?' · '+bank+' in bank':'');
@@ -944,12 +944,12 @@ function showColors(){
   const cols=Object.keys(tot).sort((a,b)=>tot[b]-tot[a]),g=$('clg');g.textContent='';
   $('cls').textContent=cols.length+' colors · '+T.length.toLocaleString()+' gems';
   for(const c of cols){
-    const row=el('div','clr'+(left[c]?'':' done'));const cv2=el('canvas');cv2.width=cv2.height=68;row.style.setProperty('--c',PAL[c]);
+    const row=el('div','clr'+(left[c]?'':' done')+(sel&&sel.c===c?' hl':''));const cv2=el('canvas');cv2.width=cv2.height=68;row.style.setProperty('--c',PAL[c]);
     cv2.getContext('2d').drawImage(makeGem(PAL[c],34),0,0,68,68);
     const t=el('div');t.append(el('i','cnm',colorName(c)),el('b','',tot[c].toLocaleString()),el('small','',left[c]?left[c]+' to go'+(inBank[c]?' · '+inBank[c]+' in bank':''):'✓ done'));
     row.append(cv2,t);g.append(row);
   }
-  $('cl').hidden=false;g.scrollTop=0;tone(560,0.05,'sine',0.04);
+  $('cl').hidden=false;g.scrollTop=0;const h=g.querySelector('.hl');if(h)try{h.scrollIntoView({block:'center'})}catch(e){}tone(560,0.05,'sine',0.04);
 }
 const hideColors=()=>{$('cl').hidden=true};
 $('cols').addEventListener('click',showColors);
@@ -1075,7 +1075,7 @@ function lab(hex){const n=parseInt(hex.slice(1),16);const f=v=>{v/=255;return v<
   const h=t=>t>0.008856?Math.cbrt(t):7.787*t+16/116;return[116*h(Y)-16,500*(h(X)-h(Y)),200*(h(Y)-h(Z))]}
 const dE=(a,b)=>{const p=lab(a),q=lab(b);return Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])};
 /* friendly color names: nearest match; repeats in one picture get Dark/Light */
-const CNAMES=[['Red','#e03131'],['Cherry','#c92a2a'],['Maroon','#7d1a1a'],['Orange','#f76707'],['Burnt orange','#e8590c'],['Peach','#ffc078'],['Yellow','#ffd43b'],['Gold','#fab005'],['Cream','#ffe3a0'],['Lime','#94d82d'],['Mint','#69db7c'],['Green','#2f9e44'],['Forest green','#1e6b34'],['Teal','#0ca678'],['Turquoise','#22b8cf'],['Aqua','#3bc9db'],['Sky blue','#8fd3ff'],['Ice blue','#a5d8ff'],['Blue','#1c7ed6'],['Navy','#1864ab'],['Midnight','#141a4a'],['Indigo','#5f3dc4'],['Violet','#7048e8'],['Purple','#ae3ec9'],['Lavender','#b197fc'],['Lilac','#d0bfff'],['Pink','#f783ac'],['Bubblegum','#ff8cc6'],['Salmon','#ffa8a8'],['Brown','#7a4014'],['Tan','#c48a4a'],['Gray','#8d93a1'],['Charcoal','#2b2d42'],['Black','#111111'],['White','#ffffff'],['Silver','#ced4da'],['Olive','#6b7a1e'],['Plum','#5c1f4f'],['Beige','#e9d8b4'],['Rose','#e64980']].map(([n,h])=>[n,lab(h)]);
+const CNAMES=[['Red','#e03131'],['Cherry','#c92a2a'],['Maroon','#7d1a1a'],['Orange','#f76707'],['Burnt orange','#e8590c'],['Peach','#ffc078'],['Yellow','#ffd43b'],['Gold','#fab005'],['Cream','#ffe3a0'],['Lime','#94d82d'],['Mint','#69db7c'],['Green','#2f9e44'],['Forest green','#1e6b34'],['Teal','#0ca678'],['Turquoise','#22b8cf'],['Aqua','#3bc9db'],['Sky blue','#8fd3ff'],['Ice blue','#a5d8ff'],['Blue','#1c7ed6'],['Navy','#1864ab'],['Midnight','#141a4a'],['Indigo','#5f3dc4'],['Violet','#7048e8'],['Purple','#ae3ec9'],['Lavender','#b197fc'],['Lilac','#d0bfff'],['Pink','#f783ac'],['Bubblegum','#ff8cc6'],['Salmon','#ffa8a8'],['Brown','#7a4014'],['Tan','#c48a4a'],['Gray','#8d93a1'],['Charcoal','#2b2d42'],['Black','#111111'],['White','#ffffff'],['Silver','#ced4da'],['Olive','#6b7a1e'],['Plum','#5c1f4f'],['Beige','#e9d8b4'],['Rose','#e64980'],['Dark brown','#4a2a12'],['Dark teal','#0b5f66'],['Sage','#7fb08a'],['Steel blue','#5b8db8'],['Mustard','#b8860b'],['Taupe','#b5a08a'],['Rust','#a0461e'],['Slate','#495057'],['Wine','#862e4f'],['Moss','#4f6b2a']].map(([n,h])=>[n,lab(h)]);
 let cnCache=null,cnFor=null;
 function colorName(k){
   if(cnFor!==PAL){cnFor=PAL;cnCache={};const by={};
