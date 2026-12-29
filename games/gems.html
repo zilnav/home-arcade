@@ -42,8 +42,8 @@ header #lvl{width:auto;height:auto;min-height:44px;display:block;border-radius:1
 .alt2{display:block;margin:12px auto 0;background:none;border:0;color:var(--ink);font:700 16px Quicksand,system-ui,sans-serif;text-decoration:underline;min-height:44px;cursor:pointer}
 header button svg{width:22px;height:22px}
 .bar{display:flex;align-items:center;gap:8px;padding:8px 16px 0;max-width:620px;width:100%;margin:0 auto}
-#ref{width:48px;height:48px;border-radius:9px;background:#0b0818;flex:none;box-shadow:0 0 0 2px rgba(255,210,63,.35)}
-.mv{flex:1;line-height:1.15;overflow:hidden;white-space:nowrap;text-align:left;background:rgba(246,241,255,.06);border:2px solid rgba(255,210,63,.45);border-radius:12px;padding:3px 8px;color:var(--ink);font:inherit;cursor:pointer;min-height:44px}
+#ref{display:none;width:48px;height:48px;border-radius:9px;background:#0b0818;flex:none;box-shadow:0 0 0 2px rgba(255,210,63,.35)}
+.mv{flex:1;min-height:52px!important;line-height:1.15;overflow:hidden;white-space:nowrap;text-align:left;background:rgba(246,241,255,.06);border:2px solid rgba(255,210,63,.45);border-radius:12px;padding:3px 8px;color:var(--ink);font:inherit;cursor:pointer;min-height:44px}
 .mv:active{background:rgba(255,210,63,.18)}
 #cl{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(10,6,24,.62)}#cl[hidden]{display:none}
 .cl{width:min(420px,100%);max-height:100%;display:flex;flex-direction:column;padding:16px 14px 12px}.cl h2{font-size:30px;margin:0}.cl .sub{margin:2px 0 10px;font-weight:700;opacity:.75}
@@ -53,9 +53,12 @@ header button svg{width:22px;height:22px}
 .clx{margin:12px auto 0;min-height:48px;padding:0 34px;font-size:18px}
 .mv b{font:400 22px/1 Righteous,system-ui,sans-serif;display:block}
 .mv span{font-size:13px;opacity:.75;font-weight:700}
+.mv{display:flex;align-items:center;gap:8px}.mv .tx{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis}.mv .tx span{display:block;overflow:hidden;text-overflow:ellipsis}#sw{width:36px;height:36px;display:block}.mv.held{border-color:var(--hc,#ffd23f);background:rgba(246,241,255,.1)}
 .tb{min-height:44px;padding:0 12px;border-radius:999px;border:2px solid rgba(255,210,63,.6);background:transparent;color:var(--ink);font:700 15px Quicksand,system-ui,sans-serif;cursor:pointer;touch-action:none;flex:none}
 .tb:active,.tb.on{background:rgba(255,210,63,.18)}
 .tb:disabled{opacity:.35}
+.tb.ic{width:52px;min-height:52px;padding:2px 0 0;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}.tb.ic svg{width:22px;height:22px}.tb.ic i{font:700 11px/1 Quicksand,system-ui,sans-serif;font-style:normal;opacity:.85}
+.swb{position:relative;flex:none;display:none}.mv.held .swb{display:block}.swb em{position:absolute;right:-6px;bottom:-4px;min-width:20px;height:20px;padding:0 4px;border-radius:10px;background:#fff;color:#1a1030;font:800 12px/20px Quicksand,system-ui,sans-serif;font-style:normal;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.5)}
 button:focus-visible{outline:3px solid var(--glow);outline-offset:2px}
 #stage{flex:1;position:relative;touch-action:none;overflow:hidden}
 #cv{position:absolute;inset:0;display:block}
@@ -68,11 +71,11 @@ header .fit[hidden]{display:none}
 .card p{margin:0 0 16px;font-weight:600}
 .go{font:700 21px/1 Quicksand,system-ui,sans-serif;background:var(--rose);color:#fff;border:0;border-radius:999px;min-height:56px;padding:0 38px;box-shadow:0 5px 0 #b5307a;cursor:pointer}
 .go:active{transform:translateY(3px);box-shadow:0 2px 0 #b5307a}
-.go2{display:block;margin:14px auto 0;background:#6b4fd8;box-shadow:0 5px 0 #43309a;font-size:19px;min-height:50px}.go2:active{box-shadow:0 2px 0 #43309a}
+.go2[hidden]{display:none}.go2{display:block;margin:14px auto 0;background:#6b4fd8;box-shadow:0 5px 0 #43309a;font-size:19px;min-height:50px}.go2:active{box-shadow:0 2px 0 #43309a}
 #ov #go{display:block;margin:0 auto}
 .alt{display:block;margin:12px auto 0;background:none;border:0;color:var(--deep);font:700 16px Quicksand,system-ui,sans-serif;text-decoration:underline;min-height:44px;cursor:pointer}
 .alt[hidden]{display:none}
-@media(max-width:440px){h1{display:none}}
+h1{display:none}
 </style></head>
 <body>
 <div id="app">
@@ -86,10 +89,10 @@ header .fit[hidden]{display:none}
  </header>
  <div class="bar">
   <canvas id="ref" width="96" height="96" aria-label="The finished picture"></canvas>
-  <button class="mv" id="cols" aria-label="Show the colors and how many of each"><b id="mv">0 left</b><span id="lk">colors ▾</span></button>
-  <button class="tb" id="undo">Undo</button>
-  <button class="tb" id="hint">Hint</button>
-  <button class="tb" id="peek">Peek</button>
+  <button class="mv" id="cols" aria-label="Show the colors and how many of each"><span class="swb"><canvas id="sw" width="68" height="68"></canvas><em id="hn">0</em></span><span class="tx"><b id="mv">0 left</b><span id="lk">colors ▾</span></span></button>
+  <button class="tb ic" id="undo" aria-label="Undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><i>Undo</i></button>
+  <button class="tb ic" id="hint" aria-label="Hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><i>Hint</i></button>
+  <button class="tb ic" id="peek" aria-label="Peek at the picture (hold)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><i>Peek</i></button>
  </div>
  <div id="stage">
   <canvas id="cv"></canvas>
@@ -855,7 +858,22 @@ function render(dt){
    moment after a touch. When nothing changes, the phone gets to rest. */
 let rafOn=false,awakeUntil=0;
 const busyNow=()=>!!(flights.length||Object.keys(pops).length||note||(hint&&hintT>0)||(shine>-1&&shine<1.4)||(sel&&sel.src==='bank'));
-function loop(now){const dt=Math.min(0.05,(now-(last||now))/1000);last=now;render(dt);if(!document.hidden&&(busyNow()||now<awakeUntil))requestAnimationFrame(loop);else rafOn=false}
+/* the box above the board: whole-picture count, or the held color's own numbers */
+let statKey='';
+function stats(){
+  const c=sel&&S.status!=='won'?sel.c:null,held=c?(sel.cells?sel.cells.length:S.bank.filter(v=>v===c).length):0;let w=0,tot=0,okc=0;
+  for(let j=0;j<T.length;j++){if(S.cur[j]!==T[j])w++;if(c&&T[j]===c){tot++;if(S.cur[j]===c)okc++}}
+  const key=c+'|'+held+'|'+S.bank.length+'|'+w+'|'+okc+'|'+T.length;
+  if(key===statKey)return;statKey=key;
+  const box=$('cols'),mv=$('mv'),lk=$('lk');
+  if(!c){box.classList.remove('held');mv.textContent=w.toLocaleString()+' left';mv.style.fontSize=w>=1000?'18px':'';lk.textContent=Object.keys(PAL).filter(k=>T.includes(k)).length+' colors ▾';return}
+  const bank=S.bank.filter(v=>v===c).length,go=tot-okc;
+  box.classList.add('held');box.style.setProperty('--hc',PAL[c]);
+  const g=$('sw').getContext('2d');g.clearRect(0,0,68,68);g.drawImage(makeGem(PAL[c],34),0,0,68,68);
+  mv.textContent=go.toLocaleString()+' to go';mv.style.fontSize=go>=1000?'18px':'';
+  $('hn').textContent=held;lk.textContent=okc.toLocaleString()+' of '+tot.toLocaleString()+' placed'+(bank?' · '+bank+' in bank':'');
+}
+function loop(now){const dt=Math.min(0.05,(now-(last||now))/1000);last=now;render(dt);stats();if(!document.hidden&&(busyNow()||now<awakeUntil))requestAnimationFrame(loop);else rafOn=false}
 function wake(ms){awakeUntil=Math.max(awakeUntil,performance.now()+(ms||500));if(!rafOn&&!document.hidden){rafOn=true;last=0;requestAnimationFrame(loop)}}
 ['pointerdown','pointermove','pointerup','pointercancel','wheel','keydown','keyup','click','touchstart','touchend'].forEach(t=>addEventListener(t,()=>wake(),{capture:true,passive:true}));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake(800)});
@@ -1153,7 +1171,7 @@ const ICON={on:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 function ui(){try{wake()}catch(e){}
   const l=$('lvl'),own=S.lv>=PICS.length;l.textContent=own?'My photo ▾':'Picture '+(S.lv+1)+' of '+PICS.length+' ▾';const sm=document.createElement('small');sm.textContent=own?'tap to choose':P().n+' · '+DIFFS[DIFF].n;l.append(sm);
   let w=0;for(let i=0;i<T.length;i++)if(S.cur[i]!==T[i])w++;
-  $('mv').textContent=w+' left';$('mv').style.fontSize=w>=1000?'17px':w>=100?'20px':'';$('lk').textContent=Object.keys(PAL).filter(k=>T.includes(k)).length+' colors ▾';
+  statKey='';stats();
   $('undo').disabled=!hist.length;
   $('snd').innerHTML=S.muted?ICON.off:ICON.on;
 }
